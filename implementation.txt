@@ -1,0 +1,107 @@
+WhatsApp Second Brain: Project Explained
+A plain-language guide to what this project is, what it does, and how people will use it. No technical details, just the product.
+1. The idea in one line
+A WhatsApp number you save in your contacts. Send it anything you want to remember, and later ask it in normal words to bring it back.
+2. The problem it solves
+Everyone has important things scattered across their phone and laptop:
+• A screenshot of the Wi-Fi password the landlord sent
+• A voice note where a professor mentioned the viva date
+• A link a friend shared that you will "read later"
+• A photo of the whiteboard from class
+• An API key you copied once and now cannot find
+These get buried in chats, galleries, and downloads. You scroll for ten minutes, or you give up. Existing note apps need you to open them, organise things, and type. Most people never do.
+This project removes the effort. You already use WhatsApp every day, so remembering something becomes as easy as forwarding a message.
+3. How a person uses it
+There are only two actions.
+Save: Forward or send anything to the number. The agent reads it, understands it, and replies with a short confirmation like "Saved: Wi-Fi password for the flat."
+Ask: Later, message the number a question the way you would ask a friend. "What was the Wi-Fi password?" The agent finds it and replies with the answer, and shows the original if useful.
+Nothing to install, no new app, no folders, no tags.
+4. A day in the life
+Morning. Riya's landlord sends the new Wi-Fi password as a screenshot. She forwards it to her Second Brain number. Reply: "Saved: Wi-Fi password, flat."
+Afternoon. In class the professor says the viva is on the 28th. Riya records a quick voice note: "Viva on 28th, bring printed report." She sends it. Reply: "Saved: Viva on 28th, bring printed report."
+Evening. A friend sends a useful article link. She forwards it. The agent reads the page and saves a short summary with it.
+Two weeks later. Riya's guest asks for the Wi-Fi password. She types "wifi password" to the number and gets it in seconds. Before the viva she types "what did sir say about viva?" and gets the date and the reminder to bring the printed report.
+5. What you can send it
+• Text messages: any note, fact, idea, or to-do
+• Screenshots and photos: the agent reads the words inside the image, and also understands what the picture shows
+• Photos of whiteboards, notes, bills, notices: same, it reads handwriting and print
+• Voice notes: it listens and turns them into notes, including Hindi and Hinglish
+• Links: it opens the page and saves a short summary
+• Documents (later version): PDFs and files
+6. What you can ask it
+You do not need exact words. The agent looks for meaning, not just matching keywords.
+• "What was the Wi-Fi password the landlord sent?"
+• "What did the professor say about the viva date?"
+• "Show me the article about LangGraph I saved last week."
+• "What did I save yesterday?"
+• "Find the screenshot of the hostel fee details."
+7. Features
+Core features (the first version)
+1.  Save anything by forwarding. Text and images first.
+2.  Reads images for you. Screenshots and photos become searchable text.
+3.  Ask in natural language. Questions are understood by meaning.
+4.  Instant confirmation. Every save gets a short reply so the user trusts it worked.
+5.  Answer with the source. The agent shows where the answer came from, such as the original message or image, so users can double-check.
+Smart features (after the first version works)
+6.  Voice notes in, answers out. Speak naturally in Hindi, English, or a mix.
+7.  Link summaries. Saved links come with a short summary.
+8.  Reminders. "Remind me about the viva on the 27th." It messages you at the right time.
+9.  Daily or weekly recap. "Here is what you saved this week."
+10.  Delete on command. "Forget the Wi-Fi password" removes it for good.
+11.  Simple commands. Words like "help", "my saves", "delete", "feedback".
+Privacy and safety features
+This matters most because people will save sensitive things, such as passwords or API keys, the same thing that inspired the project.
+12.  Sensitive item detection. If something looks like a password, key, or ID number, the agent flags it and asks whether to treat it as private.
+13.  PIN-protected retrieval. Private items are only shown after the user sends a PIN.
+14.  Auto-expiry. Sensitive items can be deleted automatically after a chosen time, like 24 hours.
+15.  Each person only sees their own data. Memories are never mixed between users.
+16.  Full transparency. A clear message tells users what is stored, and they can delete everything anytime.
+Feedback features
+17.  Feedback inside the chat. Typing "feedback" lets users tell you what is missing or broken. This is the fastest way to learn what real users want.
+8. What happens behind the scenes (in simple words)
+Think of it as a very organised personal assistant sitting inside WhatsApp.
+1.  You send something. The assistant receives it.
+2.  It figures out what it is. Text, image, voice note, or link.
+3.  It understands it. Images are read, voice is listened to, links are opened.
+4.  It writes a clean note. Something short and findable, like "Wi-Fi password for the flat."
+5.  It files the note away in a private memory that belongs only to you.
+6.  When you ask a question, it first decides whether you want to save something, find something, delete something, or just chat.
+7.  It searches your memory by meaning. "Net password" can still find "Wi-Fi password."
+8.  It answers in a short, friendly message and points to the original.
+9. What it will NOT do in the first version
+Being clear on limits keeps the first version small enough to finish and launch.
+• It will not browse your phone or read your other chats on its own. It only knows what you send it.
+• It will not work for large files or long videos.
+• It will not be perfect with messy handwriting or very blurry photos.
+• It will not take actions on your laptop, like copying keys from your screen. That is a different product.
+10. Who it is for
+• Students: class notes, deadlines, fee details, study links
+• Job seekers and interns: interview details, recruiter messages, assignment deadlines
+• Young professionals: addresses, bookings, quick notes, passwords
+• Families: important messages and documents that get lost in group chats
+Start with the people you can reach directly: your college friends and batchmates.
+11. Why people will actually use it
+• Zero friction: no download, no sign-up form, no learning curve
+• Habit-based: people already forward things on WhatsApp all day
+• Immediate payoff: the first time it finds something they had lost, they get it
+• Natural sharing: "just send it to this number and ask it later" is easy to explain
+12. How to launch and get real users
+1.  Test with 10 friends for one week. Watch what they actually save and ask.
+2.  Fix what confuses them. Confusing replies and slow answers matter more than new features.
+3.  Record a 30-second demo. Show a real save and a real retrieval, like the Wi-Fi password.
+4.  Share it on LinkedIn, X, and college groups with a line like "I built this, DM me to try it."
+5.  Track simple numbers: people who tried it, people who came back on day 7, saves per person, questions per person.
+6.  Grow from there: Product Hunt and wider communities only after friends keep using it.
+13. Build phases
+Phase 1: Weekend MVP. Send text and images, get them saved, ask questions, get answers.
+Phase 2: Week 2. Voice notes, links, delete command, help and feedback commands.
+Phase 3: Week 3. Privacy features: sensitive item detection, PIN, auto-expiry.
+Phase 4: Week 4. Reminders and weekly recap.
+Later. Documents, groups and shared memories, and a simple web page to browse everything saved.
+14. How you will know it is working
+• Friends use it without being reminded
+• People ask "can I give this number to my sister?"
+• Users ask questions days after saving, which shows they trust it
+• Feedback messages ask for new features, which means they care
+15. Why this is a strong project for you
+It is a real product with real users, not a demo. It uses voice, images, memory, decisions about what to do next, and privacy safeguards in one system. You can tell founders: "I built and launched this, here are the usage numbers." That is a much stronger story than a practice project, especially when you can mention the testing and reliability work behind it.

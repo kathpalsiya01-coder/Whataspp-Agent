@@ -1,14 +1,17 @@
+import base64
 from collections import OrderedDict
 import logging
 from typing import Optional
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel
 
 from app.agent import SecondBrainAgent
 from app.config import settings
 from app.memory import MemoryStore
-from app.schemas import IncomingMessage, parse_whatsapp_payload
+from app.schemas import IncomingMessage, MemoryItem, parse_whatsapp_payload
 from app.vision import VisionError, extract_image_memory
 from app.whatsapp import WhatsAppAPIError, WhatsAppClient
 
@@ -20,12 +23,40 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="WhatsApp Second Brain")
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 MAX_SEEN_IDS = 1000
 seen_message_ids: OrderedDict[str, None] = OrderedDict()
 
 _memory_store: Optional[MemoryStore] = None
 _agent: Optional[SecondBrainAgent] = None
 _whatsapp_client: Optional[WhatsAppClient] = None
+
+
+class WebChatRequest(BaseModel):
+    user_id: str
+    message: str
+
+
+class WebImageUploadRequest(BaseModel):
+    user_id: str
+    image_base64: str
+    mime_type: str = "image/jpeg"
+    caption: Optional[str] = None
+
+
+class WebChatResponse(BaseModel):
+    reply: str
+    memories: list[MemoryItem]
 
 
 def get_whatsapp_client() -> WhatsAppClient:
@@ -35,11 +66,17 @@ def get_whatsapp_client() -> WhatsAppClient:
     return _whatsapp_client
 
 
-def get_agent() -> SecondBrainAgent:
-    global _memory_store, _agent
-    if _agent is None:
+def get_memory_store() -> MemoryStore:
+    global _memory_store
+    if _memory_store is None:
         _memory_store = MemoryStore()
-        _agent = SecondBrainAgent(memory_store=_memory_store)
+    return _memory_store
+
+
+def get_agent() -> SecondBrainAgent:
+    global _agent
+    if _agent is None:
+        _agent = SecondBrainAgent(memory_store=get_memory_store())
     return _agent
 
 
@@ -147,18 +184,78 @@ async def receive_webhook(request: Request, background_tasks: BackgroundTasks):
     return {"status": "received", "accepted": accepted}
 
 
+# ---------------------------------------------------------------------------
+# Web Dashboard & Playground REST API (consumed by Next.js frontend)
+# ---------------------------------------------------------------------------
 
-@app.post("/webhook")
-async def receive_webhook(request: Request, background_tasks: BackgroundTasks):
-    payload = await request.json()
-    messages = parse_whatsapp_payload(payload)
 
-    accepted = 0
-    for msg in messages:
-        if is_duplicate(msg.message_id):
-            logger.info("Skipping duplicate message id=%s", msg.message_id)
-            continue
-        background_tasks.add_task(process_message, msg)
-        accepted += 1
+@app.post("/api/chat", response_model=WebChatResponse)
+async def web_chat(req: WebChatRequest):
+    user_id = req.user_id.strip()
+    message = req.message.strip()
+    if not user_id or not message:
+        raise HTTPException(status_code=400, detail="user_id and message are required.")
 
-    return {"status": "received", "accepted": accepted}
+    agent = get_agent()
+    reply, _ = await agent.handle_message(
+        user_id=user_id,
+        msg_type="text",
+        text=message,
+    )
+    memories = get_memory_store().list_recent(user_id=user_id, limit=50)
+    return WebChatResponse(reply=reply, memories=memories)
+
+
+@app.post("/api/upload-image", response_model=WebChatResponse)
+async def web_upload_image(req: WebImageUploadRequest):
+    user_id = req.user_id.strip()
+    if not user_id or not req.image_base64:
+        raise HTTPException(status_code=400, detail="user_id and image_base64 are required.")
+
+    raw_b64 = req.image_base64.split(",", 1)[-1]
+    try:
+        image_bytes = base64.b64decode(raw_b64)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Invalid base64 image data.") from exc
+
+    try:
+        image_summary, extracted_text = await extract_image_memory(
+            image_bytes=image_bytes,
+            mime_type=req.mime_type,
+            caption=req.caption,
+        )
+    except VisionError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    agent = get_agent()
+    reply, _ = await agent.handle_message(
+        user_id=user_id,
+        msg_type="image",
+        text=extracted_text,
+        image_summary=image_summary,
+    )
+    memories = get_memory_store().list_recent(user_id=user_id, limit=50)
+    return WebChatResponse(reply=reply, memories=memories)
+
+
+@app.get("/api/memories", response_model=list[MemoryItem])
+async def list_or_search_memories(
+    user_id: str = Query(..., min_length=1),
+    q: Optional[str] = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=100),
+):
+    store = get_memory_store()
+    if q and q.strip():
+        return store.search_memories(user_id=user_id.strip(), query=q.strip(), limit=limit)
+    return store.list_recent(user_id=user_id.strip(), limit=limit)
+
+
+@app.delete("/api/memories/{memory_id}")
+async def delete_user_memory(memory_id: str, user_id: str = Query(..., min_length=1)):
+    deleted = get_memory_store().delete_memory(
+        user_id=user_id.strip(),
+        memory_id=memory_id,
+    )
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Memory not found.")
+    return {"status": "deleted", "id": memory_id}

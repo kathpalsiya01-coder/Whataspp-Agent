@@ -2,12 +2,14 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel
 
+MessageType = Literal["text", "image", "audio", "link"]
+
 
 class IncomingMessage(BaseModel):
     message_id: str
     user_id: str
     timestamp: str
-    msg_type: Literal["text", "image"]
+    msg_type: Literal["text", "image", "audio"]
     text: Optional[str] = None
     media_id: Optional[str] = None
 
@@ -17,7 +19,7 @@ class MemoryItem(BaseModel):
     user_id: str
     summary: str
     raw_content: str
-    msg_type: Literal["text", "image"] = "text"
+    msg_type: MessageType = "text"
     created_at: str
     created_ts: int
     media_id: Optional[str] = None
@@ -62,6 +64,19 @@ def parse_whatsapp_payload(payload: dict) -> list[IncomingMessage]:
                                 timestamp=timestamp,
                                 msg_type="image",
                                 text=image_data.get("caption"),
+                                media_id=media_id,
+                            )
+                        )
+                elif msg_type == "audio":
+                    audio_data = msg.get("audio", {})
+                    media_id = audio_data.get("id")
+                    if media_id:
+                        messages.append(
+                            IncomingMessage(
+                                message_id=message_id,
+                                user_id=user_id,
+                                timestamp=timestamp,
+                                msg_type="audio",
                                 media_id=media_id,
                             )
                         )

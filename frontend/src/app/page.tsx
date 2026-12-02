@@ -5,10 +5,12 @@ import {
   Brain,
   Image as ImageIcon,
   Lock,
+  Mic,
   RefreshCw,
   Search,
   Send,
   Sparkles,
+  Square,
   Trash2,
   User,
   X,
@@ -19,6 +21,7 @@ import {
   fetchMemories,
   MemoryItem,
   sendChatMessage,
+  uploadAudioMemory,
   uploadImageMemory,
 } from "@/lib/api";
 
@@ -39,7 +42,7 @@ const STARTER_PROMPTS = [
   "Landlord sent new wifi password Flat302@2026",
   "Professor said viva is on 28th Nov, bring printed report",
   "What was the wifi password?",
-  "What did sir say about viva?",
+  "my saves",
 ];
 
 function nowTime(): string {
@@ -65,6 +68,7 @@ export default function HomePage() {
     name: string;
   } | null>(null);
   const [sending, setSending] = useState(false);
+  const [recording, setRecording] = useState(false);
 
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -72,6 +76,8 @@ export default function HomePage() {
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
     checkHealth().then(setBackendOnline);
@@ -170,6 +176,85 @@ export default function HomePage() {
     };
     reader.readAsDataURL(file);
     e.target.value = "";
+  }
+
+  async function toggleRecording() {
+    if (recording) {
+      mediaRecorderRef.current?.stop();
+      setRecording(false);
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const mimeType = recorder.mimeType || "audio/webm";
+        const blob = new Blob(audioChunksRef.current, { type: mimeType });
+        const reader = new FileReader();
+        reader.onload = async () => {
+          if (typeof reader.result !== "string") return;
+          setSending(true);
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `u-aud-${Date.now()}`,
+              sender: "user",
+              text: "[Voice note sent]",
+              time: nowTime(),
+            },
+          ]);
+          try {
+            const res = await uploadAudioMemory(userId, reader.result, mimeType);
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `b-aud-${Date.now()}`,
+                sender: "bot",
+                text: res.reply,
+                time: nowTime(),
+              },
+            ]);
+            setMemories(res.memories);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : "Voice upload failed.";
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: `err-aud-${Date.now()}`,
+                sender: "bot",
+                text: `Error: ${msg}`,
+                time: nowTime(),
+              },
+            ]);
+          } finally {
+            setSending(false);
+          }
+        };
+        reader.readAsDataURL(blob);
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-mic-${Date.now()}`,
+          sender: "bot",
+          text: "Microphone permission was denied. Allow mic access to record voice notes.",
+          time: nowTime(),
+        },
+      ]);
+    }
   }
 
   async function handleDelete(memoryId: string) {
@@ -368,6 +453,23 @@ export default function HomePage() {
             >
               <ImageIcon className="h-5 w-5" />
             </button>
+            <button
+              type="button"
+              onClick={toggleRecording}
+              disabled={sending}
+              className={`p-2.5 rounded-full transition ${
+                recording
+                  ? "bg-rose-500 text-white animate-pulse"
+                  : "text-[#8696a0] hover:text-white hover:bg-[#2a3942]"
+              }`}
+              title={recording ? "Stop recording & transcribe" : "Record voice note"}
+            >
+              {recording ? (
+                <Square className="h-4 w-4" />
+              ) : (
+                <Mic className="h-5 w-5" />
+              )}
+            </button>
             <input
               type="text"
               value={input}
@@ -471,6 +573,10 @@ export default function HomePage() {
                         className={`text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full ${
                           item.msg_type === "image"
                             ? "bg-sky-500/15 text-sky-300"
+                            : item.msg_type === "audio"
+                            ? "bg-amber-500/15 text-amber-300"
+                            : item.msg_type === "link"
+                            ? "bg-violet-500/15 text-violet-300"
                             : "bg-emerald-500/15 text-emerald-300"
                         }`}
                       >

@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 *.pyc
 chroma_db/
+feedback.jsonl
 frontend/node_modules/
 frontend/.next/
 frontend/out/

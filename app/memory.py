@@ -6,7 +6,7 @@ from uuid import uuid4
 import chromadb
 
 from app.config import settings
-from app.schemas import MemoryItem
+from app.schemas import MemoryItem, MessageType
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +74,7 @@ class MemoryStore:
         user_id: str,
         summary: str,
         raw_content: str,
-        msg_type: Literal["text", "image"] = "text",
+        msg_type: MessageType = "text",
         media_id: Optional[str] = None,
         created_ts: Optional[int] = None,
     ) -> MemoryItem:

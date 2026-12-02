@@ -9,6 +9,7 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 
 from app.agent import SecondBrainAgent
+from app.audio import AudioTranscriptionError, transcribe_voice_note
 from app.config import settings
 from app.memory import MemoryStore
 from app.schemas import IncomingMessage, MemoryItem, parse_whatsapp_payload
@@ -52,6 +53,12 @@ class WebImageUploadRequest(BaseModel):
     image_base64: str
     mime_type: str = "image/jpeg"
     caption: Optional[str] = None
+
+
+class WebAudioUploadRequest(BaseModel):
+    user_id: str
+    audio_base64: str
+    mime_type: str = "audio/webm"
 
 
 class WebChatResponse(BaseModel):
@@ -116,6 +123,21 @@ async def process_message(message: IncomingMessage) -> None:
                 await wa.send_text_message(
                     to=message.user_id,
                     body="I couldn't read that image clearly. Could you try sending it again?",
+                )
+                return
+
+        elif message.msg_type == "audio" and message.media_id:
+            try:
+                audio_bytes, mime_type = await wa.download_media(message.media_id)
+                text_content = await transcribe_voice_note(
+                    audio_bytes=audio_bytes,
+                    mime_type=mime_type,
+                )
+            except (WhatsAppAPIError, AudioTranscriptionError) as exc:
+                logger.error("Audio ingestion failed for id=%s: %s", message.message_id, exc)
+                await wa.send_text_message(
+                    to=message.user_id,
+                    body="I couldn't hear that voice note clearly. Could you try sending it again?",
                 )
                 return
 
@@ -233,6 +255,36 @@ async def web_upload_image(req: WebImageUploadRequest):
         msg_type="image",
         text=extracted_text,
         image_summary=image_summary,
+    )
+    memories = get_memory_store().list_recent(user_id=user_id, limit=50)
+    return WebChatResponse(reply=reply, memories=memories)
+
+
+@app.post("/api/upload-audio", response_model=WebChatResponse)
+async def web_upload_audio(req: WebAudioUploadRequest):
+    user_id = req.user_id.strip()
+    if not user_id or not req.audio_base64:
+        raise HTTPException(status_code=400, detail="user_id and audio_base64 are required.")
+
+    raw_b64 = req.audio_base64.split(",", 1)[-1]
+    try:
+        audio_bytes = base64.b64decode(raw_b64)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Invalid base64 audio data.") from exc
+
+    try:
+        transcript = await transcribe_voice_note(
+            audio_bytes=audio_bytes,
+            mime_type=req.mime_type,
+        )
+    except AudioTranscriptionError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    agent = get_agent()
+    reply, _ = await agent.handle_message(
+        user_id=user_id,
+        msg_type="audio",
+        text=transcript,
     )
     memories = get_memory_store().list_recent(user_id=user_id, limit=50)
     return WebChatResponse(reply=reply, memories=memories)

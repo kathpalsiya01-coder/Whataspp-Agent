@@ -10,7 +10,9 @@ class Settings(BaseSettings):
     whatsapp_api_version: str = "v21.0"
     groq_chat_model: str = "openai/gpt-oss-120b"
     groq_vision_model: str = "qwen/qwen3.8-27b"
+    groq_whisper_model: str = "whisper-large-v3-turbo"
     chroma_persist_dir: str = "chroma_db"
+    feedback_log_path: str = "feedback.jsonl"
 
     model_config = SettingsConfigDict(
         env_file=".env",

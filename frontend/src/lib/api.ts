@@ -5,7 +5,7 @@ export interface MemoryItem {
   user_id: string;
   summary: string;
   raw_content: string;
-  msg_type: "text" | "image";
+  msg_type: "text" | "image" | "audio" | "link";
   created_at: string;
   created_ts: number;
   media_id?: string | null;
@@ -61,6 +61,27 @@ export async function uploadImageMemory(
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.detail || "Image upload failed.");
+  }
+  return res.json();
+}
+
+export async function uploadAudioMemory(
+  userId: string,
+  audioBase64: string,
+  mimeType: string
+): Promise<ChatResponse> {
+  const res = await fetch(`${API_BASE}/api/upload-audio`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      user_id: userId,
+      audio_base64: audioBase64,
+      mime_type: mimeType,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Voice note upload failed.");
   }
   return res.json();
 }

@@ -38,9 +38,9 @@ Return ONLY the short title text, no quotes or extra explanation.
 ANSWER_SYSTEM_PROMPT = """You are "WhatsApp Second Brain", a friendly, concise personal memory assistant.
 Answer the user's question using ONLY the saved memories provided below.
 Rules:
-1. Be short, direct, and helpful (WhatsApp-friendly formatting).
-2. Always mention when the item was saved and quote/reference the original source note so the user can double-check.
-3. If none of the saved memories answer the question, honestly say you couldn't find it in their saved notes. Never invent facts.
+1. Read the `Source:` text carefully—it is the user's own saved note verbatim (including passwords, codes, dates, numbers, and names). Always give the exact requested value directly in the first sentence.
+2. Keep replies short and WhatsApp-friendly. Mention when it was saved and quote the original source so the user can double-check.
+3. If none of the saved memories actually contain the answer, honestly say you couldn't find it in their saved notes. Never invent facts.
 """
 
 HELP_TEXT = (
@@ -81,7 +81,7 @@ class GroqLLMClient:
                 {"role": "user", "content": user_prompt},
             ],
             temperature=temperature,
-            max_tokens=500,
+            max_tokens=1024,
         )
         return (response.choices[0].message.content or "").strip()
 

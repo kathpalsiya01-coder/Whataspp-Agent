@@ -8,8 +8,8 @@ class Settings(BaseSettings):
     groq_api_key: str
 
     whatsapp_api_version: str = "v21.0"
-    groq_chat_model: str = "llama-3.3-70b-versatile"
-    groq_vision_model: str = "meta-llama/llama-4-scout-17b-16e-instruct"
+    groq_chat_model: str = "openai/gpt-oss-120b"
+    groq_vision_model: str = "qwen/qwen3.8-27b"
     chroma_persist_dir: str = "chroma_db"
 
     model_config = SettingsConfigDict(
